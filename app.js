@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = 'v28';
+const VERSION = 'v29';
 const MOVIL = matchMedia('(max-width:700px)'); // en el móvil cada app se abre a pantalla completa dentro del panel (sin salir al navegador)
 const MAX_VIVAS = MOVIL.matches ? 3 : 5;   // en el móvil, menos apps vivas a la vez para no gastar memoria // apps que se mantienen cargadas para volver al instante
 const PASTEL = ['#E4DDF4', '#DDEFE1', '#F7EFCF', '#DCEBFB', '#F8E1EA', '#FBE6D6'];
@@ -236,63 +236,147 @@ const VIVO = {
     return n ? plural(n, 'pedido en camino', 'pedidos en camino') : 'Sin envíos pendientes';
   }
 };
-// ---- «Pendiente hoy»: lo de Mi Día (tareas, eventos, cumpleaños) y Hábitos, ordenado por urgencia ----
+// ---- «Pendiente hoy»: Mi Día (tareas, eventos, cumpleaños) y Hábitos. Se puede marcar desde aquí ----
+// Marcar escribe en los datos de la app (mismo localStorage) igual que lo haría ella:
+//  · Mi Día: la tarea sale de `tasks` y queda en `tomb` con la hora (así la sincronización la borra en todos lados);
+//  · Hábitos: `hechos[hoy] = 1` (su sincronización detecta el cambio la próxima vez que se abra).
+// Si esa app estaba cargada en el panel se descarta, para que al abrirla lea lo nuevo y no lo pise.
 let pendTodo = false;
+const hechasAqui = []; // tareas marcadas en esta visita: se ven tachadas y se pueden desmarcar
 function pendientes() {
   const h = hoyISO();
   const m = new Date(); m.setDate(m.getDate() + 1);
   const man = m.getFullYear() + '-' + String(m.getMonth() + 1).padStart(2, '0') + '-' + String(m.getDate()).padStart(2, '0');
   const md = (d) => String(d || '').slice(-5);
-  const L = [], despues = [];
-  let conectada = false;
+  const filas = [], despues = [];
+  let habitos = null, conectada = false;
   const dia = leerJSON('midia-v1', null);
   if (dia && Array.isArray(dia.tasks)) {
     conectada = true;
     dia.tasks.filter((x) => !x.done && !x.del && x.d && x.d < h).sort((a, b) => a.d.localeCompare(b.d))
-      .forEach((x) => L.push({ app: 'dia', t: x.t, c: 'Atrasada', urg: true, n: 1 }));
-    dia.tasks.filter((x) => !x.done && !x.del && x.d === h).forEach((x) => L.push({ app: 'dia', t: x.t, c: 'Hoy', n: 1 }));
+      .forEach((x) => filas.push({ tipo: 'tarea', id: x.id, gid: x.gid, t: x.t, c: 'Atrasada', urg: true }));
+    dia.tasks.filter((x) => !x.done && !x.del && x.d === h).forEach((x) => filas.push({ tipo: 'tarea', id: x.id, gid: x.gid, t: x.t, c: 'Hoy' }));
+    hechasAqui.forEach((x) => filas.push({ tipo: 'tarea', id: x.id, t: x.t, c: 'Hecha', hecha: true }));
     (dia.events || []).filter((e) => e.d === h && !e.del).sort((a, b) => String(a.h || '').localeCompare(String(b.h || '')))
-      .forEach((e) => L.push({ app: 'dia', t: e.t, c: e.h || 'Hoy', n: 1 }));
+      .forEach((e) => filas.push({ tipo: 'evento', t: e.t, c: e.h || 'Hoy' }));
     (dia.bdays || []).forEach((b) => {
-      if (md(b.d) === h.slice(5)) L.push({ app: 'dia', t: 'Cumple de ' + b.t, c: 'Hoy', n: 1 });
-      else if (md(b.d) === man.slice(5)) despues.push({ app: 'dia', t: 'Cumple de ' + b.t, c: 'Mañana', n: 0 });
+      if (md(b.d) === h.slice(5)) filas.push({ tipo: 'cumple', t: 'Cumple de ' + b.t, c: 'Hoy' });
+      else if (md(b.d) === man.slice(5)) despues.push({ tipo: 'cumple', t: 'Cumple de ' + b.t, c: 'Mañana', manana: true });
     });
   }
   const hab = leerJSON('habitos-v1', null);
   if (hab && Array.isArray(hab.habitos)) {
     conectada = true;
     const dow = new Date().getDay();
-    const faltan = hab.habitos.filter((x) => (!x.creado || x.creado <= h) && (x.frecuencia === 'diario' || (x.dias || []).includes(dow)) && !(x.hechos && x.hechos[h]));
-    if (faltan.length) L.push({ app: 'habitos', t: faltan.map((x) => x.nombre).join(' · '), c: plural(faltan.length, 'hábito', 'hábitos'), n: faltan.length });
+    habitos = hab.habitos.filter((x) => (!x.creado || x.creado <= h) && (x.frecuencia === 'diario' || (x.dias || []).includes(dow)))
+      .map((x) => ({ id: x.id, nombre: x.nombre, hecho: !!(x.hechos && x.hechos[h]) }));
   }
-  return conectada ? L.concat(despues) : null;
+  return conectada ? { filas: filas.concat(despues), habitos } : null;
+}
+function descartarApp(id) {
+  const f = vivas.get(id);
+  if (!f || (actual && actual.id === id)) return;
+  f.remove(); vivas.delete(id); botones[id].classList.remove('abierta');
+}
+function marcarTarea(id) {
+  const d = leerJSON('midia-v1', null);
+  if (!d || !Array.isArray(d.tasks)) return;
+  const i = d.tasks.findIndex((x) => x.id === id);
+  if (i < 0) return;
+  if (d.tasks[i].gid) { avisar('Esta tarea está en tu calendario: márcala en Mi Día'); abrir('dia'); return; }
+  const it = d.tasks.splice(i, 1)[0];
+  d.tomb = d.tomb || {};
+  d.tomb[id] = Date.now();
+  guardar('midia-v1', JSON.stringify(d));
+  hechasAqui.push(it);
+  descartarApp('dia');
+  pintarPendiente(); leerVivos();
+  avisar('Hecha en Mi Día', () => desmarcarTarea(id));
+}
+function desmarcarTarea(id) {
+  const k = hechasAqui.findIndex((x) => x.id === id);
+  if (k < 0) return;
+  const it = hechasAqui.splice(k, 1)[0];
+  const d = leerJSON('midia-v1', null);
+  if (!d || !Array.isArray(d.tasks)) return;
+  if (d.tomb) delete d.tomb[id];
+  if (!d.tasks.some((x) => x.id === id)) d.tasks.push({ ...it, u: Date.now() });
+  guardar('midia-v1', JSON.stringify(d));
+  descartarApp('dia');
+  pintarPendiente(); leerVivos();
+}
+function alternarHabito(id) {
+  const d = leerJSON('habitos-v1', null);
+  if (!d || !Array.isArray(d.habitos)) return;
+  const x = d.habitos.find((y) => y.id === id);
+  if (!x) return;
+  const h = hoyISO();
+  x.hechos = x.hechos || {};
+  const ahora = !x.hechos[h];
+  if (ahora) x.hechos[h] = 1; else delete x.hechos[h];
+  guardar('habitos-v1', JSON.stringify(d));
+  descartarApp('habitos');
+  pintarPendiente(); leerVivos();
+  if (ahora) avisar(x.nombre + ': hecho hoy', () => alternarHabito(id));
+}
+const SVG_CHECK = 'M20 6L9 17l-5-5';
+function circulo(hecho) {
+  const c = el('span', 'pendCirc' + (hecho ? ' on' : ''));
+  if (hecho) c.appendChild(icono(SVG_CHECK));
+  return c;
 }
 function pintarPendiente() {
-  const L = pendientes();
+  const P = pendientes();
   const sec = $('pendiente');
-  if (!L) { sec.hidden = true; return; }
+  if (!P) { sec.hidden = true; return; }
   sec.hidden = false;
-  const total = L.reduce((s, x) => s + x.n, 0);
+  const H = P.habitos || [];
+  const faltan = H.filter((x) => !x.hecho).length;
+  const total = P.filas.filter((x) => !x.hecha && !x.manana).length + faltan;
   $('pendCuenta').textContent = total ? '· ' + total : '';
   const lista = $('pendLista');
   lista.textContent = '';
-  if (!L.length) { lista.appendChild(el('p', 'pendVacio', 'Todo hecho por hoy')); $('pendMas').hidden = true; return; }
   const MAX = 4;
-  (pendTodo ? L : L.slice(0, MAX)).forEach((x) => {
-    const a = APPS.find((p) => p.id === x.app);
-    const b = el('button', 'pendFila');
-    b.type = 'button';
-    const t = el('span', 'tile');
-    t.appendChild(icono(a.d));
-    t.style.background = ['var(--g1)', 'var(--g2)', 'var(--g3)'][APPS.indexOf(a) % 3];
-    const c = el('span', 'pendChip' + (x.urg ? ' urg' : ''), x.c);
-    b.append(t, el('span', 'pendTxt', x.t), c);
-    b.setAttribute('aria-label', x.t + ', ' + x.c + ' (abrir ' + a.nombre + ')');
-    b.addEventListener('click', () => abrir(a.id));
-    lista.appendChild(b);
+  const filas = pendTodo ? P.filas : P.filas.slice(0, MAX);
+  filas.forEach((x) => {
+    const fila = el('div', 'pendFila' + (x.hecha ? ' hecha' : ''));
+    if (x.tipo === 'tarea') {
+      const b = el('button', 'pendMarca');
+      b.type = 'button';
+      b.setAttribute('aria-label', (x.hecha ? 'Desmarcar: ' : 'Marcar como hecha: ') + x.t);
+      b.appendChild(circulo(x.hecha));
+      b.addEventListener('click', () => (x.hecha ? desmarcarTarea(x.id) : marcarTarea(x.id)));
+      fila.appendChild(b);
+    } else {
+      const ic = el('span', 'pendIco');
+      ic.appendChild(icono(x.tipo === 'cumple' ? 'M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7c-2-3-5-3-5-1s3 1 5 1c2 0 5 1 5-1s-3-2-5 1' : 'M7 3v4M17 3v4M3 9h18M5 5h14v16H5z'));
+      fila.appendChild(ic);
+    }
+    const t = el('button', 'pendTxt', x.t);
+    t.type = 'button';
+    t.setAttribute('aria-label', x.t + ', ' + x.c + ' (abrir Mi Día)');
+    t.addEventListener('click', () => abrir('dia'));
+    fila.append(t, el('span', 'pendChip' + (x.urg ? ' urg' : ''), x.c));
+    lista.appendChild(fila);
   });
+  if (H.length) {
+    const caja = el('div', 'pendHab');
+    caja.appendChild(el('p', 'pendHabTit', 'Hábitos · ' + (H.length - faltan) + ' de ' + H.length));
+    const chips = el('div', 'pendChips');
+    H.forEach((x) => {
+      const b = el('button', 'pendHabChip' + (x.hecho ? ' on' : ''));
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(x.hecho));
+      b.append(circulo(x.hecho), el('span', '', x.nombre));
+      b.addEventListener('click', () => alternarHabito(x.id));
+      chips.appendChild(b);
+    });
+    caja.appendChild(chips);
+    lista.appendChild(caja);
+  }
+  if (!P.filas.length && !faltan) lista.insertBefore(el('p', 'pendVacio', 'Todo hecho por hoy'), lista.firstChild);
   const mas = $('pendMas');
-  mas.hidden = L.length <= MAX;
+  mas.hidden = P.filas.length <= MAX;
   mas.firstChild.textContent = pendTodo ? 'Ver menos' : 'Ver todo';
   mas.setAttribute('aria-expanded', String(pendTodo));
 }
@@ -453,6 +537,8 @@ function abrirHoja() {
     b.addEventListener('click', () => { cerrarHoja(); if (!actual || actual.id !== a.id) abrir(a.id); });
     l.appendChild(b);
   });
+  document.querySelector('#hojaApps .hojaPie').style.display = actual ? '' : 'none';
+  $('aviso').hidden = true;
   $('velo').hidden = $('hojaApps').hidden = false;
   $('velo').classList.add('deHoja');
   const c = l.querySelector('[aria-current]') || l.firstChild;
@@ -461,6 +547,7 @@ function abrirHoja() {
 function cerrarHoja() {
   if ($('hojaApps').hidden) return;
   $('hojaApps').hidden = true;
+  if ($('nApps').classList.contains('activo')) navActivo('nInicio');
   $('velo').classList.remove('deHoja');
   if ($('cajon').hidden) $('velo').hidden = true;
 }
@@ -736,9 +823,10 @@ $('velo').addEventListener('click', () => { if (!$('hojaApps').hidden) cerrarHoj
 
 // ---- Menú inferior (móvil) ----
 function navActivo(id) {
-  ['nInicio', 'nScripts'].forEach((k) => $(k).classList.toggle('activo', k === id));
+  ['nInicio', 'nApps', 'nScripts'].forEach((k) => $(k).classList.toggle('activo', k === id));
 }
 $('nInicio').addEventListener('click', () => { cerrarCajon(false); $('buscar').closest('.buscar').classList.remove('ver'); $('buscar').value = ''; pintarInicio(); navActivo('nInicio'); $('inicio').scrollTo({ top: 0, behavior: 'smooth' }); });
+$('nApps').addEventListener('click', () => { cerrarCajon(false); navActivo('nApps'); abrirHoja(); });
 $('nScripts').addEventListener('click', () => { abrirCajon(); navActivo('nScripts'); });
 
 // ---- Teclado ----
