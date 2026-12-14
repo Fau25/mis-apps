@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = 'v29';
+const VERSION = 'v30';
 const MOVIL = matchMedia('(max-width:700px)'); // en el móvil cada app se abre a pantalla completa dentro del panel (sin salir al navegador)
 const MAX_VIVAS = MOVIL.matches ? 3 : 5;   // en el móvil, menos apps vivas a la vez para no gastar memoria // apps que se mantienen cargadas para volver al instante
 const PASTEL = ['#E4DDF4', '#DDEFE1', '#F7EFCF', '#DCEBFB', '#F8E1EA', '#FBE6D6'];
@@ -382,9 +382,92 @@ function pintarPendiente() {
 }
 $('pendMas').addEventListener('click', () => { pendTodo = !pendTodo; pintarPendiente(); });
 
+// ---- Mes: al tocar la fecha se despliega el mes; los días con algo de Mi Día (eventos, cumples, tareas) van teñidos ----
+let mesVista = null, mesSel = null;
+const MES_ABIERTO = 'mis-apps-mes-abierto';
+const isoDe = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+function cosasDelDia(dia, iso) {
+  if (!dia) return [];
+  const r = [];
+  (dia.events || []).filter((e) => e.d === iso && !e.del).sort((a, b) => String(a.h || '').localeCompare(String(b.h || '')))
+    .forEach((e) => r.push({ tipo: 'evento', t: e.t + (e.h ? ' · ' + e.h : '') }));
+  (dia.bdays || []).filter((b) => String(b.d || '').slice(-5) === iso.slice(5)).forEach((b) => r.push({ tipo: 'cumple', t: 'Cumple de ' + b.t }));
+  (dia.tasks || []).filter((x) => !x.done && !x.del && x.d === iso).forEach((x) => r.push({ tipo: 'tarea', t: x.t }));
+  return r;
+}
+function nombreDia(iso) {
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  const [y, m, d] = iso.split('-').map(Number);
+  const f = new Date(y, m - 1, d);
+  const dif = Math.round((f - hoy) / 864e5);
+  if (dif === 0) return 'Hoy';
+  if (dif === 1) return 'Mañana';
+  const t = f.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '');
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+function pintarMes() {
+  const sec = $('mes');
+  if (!sec || sec.hidden) return;
+  const dia = leerJSON('midia-v1', null);
+  const hoy = hoyISO();
+  if (!mesVista) { const n = new Date(); mesVista = new Date(n.getFullYear(), n.getMonth(), 1); }
+  const y = mesVista.getFullYear(), m = mesVista.getMonth();
+  const tit = mesVista.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }).replace(' de ', ' ');
+  $('mesTit').textContent = tit.charAt(0).toUpperCase() + tit.slice(1);
+  const caja = $('mesDias');
+  caja.textContent = '';
+  const hueco = (new Date(y, m, 1).getDay() + 6) % 7;
+  for (let i = 0; i < hueco; i++) caja.appendChild(el('span', 'mesHueco'));
+  const n = new Date(y, m + 1, 0).getDate();
+  for (let d = 1; d <= n; d++) {
+    const iso = isoDe(new Date(y, m, d));
+    const cosas = cosasDelDia(dia, iso);
+    const b = el('button', 'mesDia' + (cosas.length ? ' con' : '') + (iso === hoy ? ' hoy' : '') + (iso === mesSel ? ' sel' : ''), String(d));
+    b.type = 'button';
+    b.setAttribute('aria-pressed', String(iso === mesSel));
+    b.setAttribute('aria-label', d + ' de ' + new Date(y, m, d).toLocaleDateString('es-ES', { month: 'long' }) + (cosas.length ? ', ' + plural(cosas.length, 'cosa', 'cosas') : ''));
+    b.addEventListener('click', () => { mesSel = mesSel === iso ? null : iso; pintarMes(); });
+    caja.appendChild(b);
+  }
+  pintarDetalleMes(dia);
+}
+function pintarDetalleMes(dia) {
+  const det = $('mesDet');
+  det.textContent = '';
+  if (!dia) { det.appendChild(el('p', 'mesNada', 'Abre Mi Día en este dispositivo para ver tus días')); return; }
+  let iso = mesSel, cosas = iso ? cosasDelDia(dia, iso) : [];
+  if (!iso) {   // sin día elegido: lo próximo a partir de mañana
+    for (let i = 1; i <= 120 && !cosas.length; i++) {
+      const f = new Date(); f.setDate(f.getDate() + i);
+      iso = isoDe(f); cosas = cosasDelDia(dia, iso);
+    }
+    if (!cosas.length) { det.appendChild(el('p', 'mesNada', 'Nada en los próximos días')); return; }
+  }
+  if (!cosas.length) { det.appendChild(el('p', 'mesNada', nombreDia(iso) + ' · nada')); return; }
+  const MAX = 3;
+  cosas.slice(0, MAX).forEach((c) => {
+    const f = el('p');
+    f.append(el('span', 'mesPunto ' + c.tipo), el('span', '', ''));
+    f.lastChild.append(el('b', '', nombreDia(iso)), document.createTextNode(' · ' + c.t));
+    det.appendChild(f);
+  });
+  if (cosas.length > MAX) det.appendChild(el('p', 'mesNada', '+' + (cosas.length - MAX) + ' más en Mi Día'));
+}
+function abrirMes(si) {
+  $('mes').hidden = !si;
+  $('fechaBtn').setAttribute('aria-expanded', String(si));
+  try { localStorage.setItem(MES_ABIERTO, si ? '1' : ''); } catch (e) {}
+  if (si) { mesVista = null; mesSel = null; pintarMes(); }
+}
+$('fechaBtn').addEventListener('click', () => abrirMes($('mes').hidden));
+$('mesAnt').addEventListener('click', () => { mesVista = new Date(mesVista.getFullYear(), mesVista.getMonth() - 1, 1); mesSel = null; pintarMes(); });
+$('mesSig').addEventListener('click', () => { mesVista = new Date(mesVista.getFullYear(), mesVista.getMonth() + 1, 1); mesSel = null; pintarMes(); });
+try { if (localStorage.getItem(MES_ABIERTO)) abrirMes(true); } catch (e) {}
+
 let leyendoVivos = false;
 async function leerVivos() {
   try { pintarPendiente(); } catch (e) {}
+  try { pintarMes(); } catch (e) {}
   if (leyendoVivos) return;
   leyendoVivos = true;
   for (const a of APPS) {

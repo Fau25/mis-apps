@@ -32,7 +32,7 @@
       <header class="cab">
         <div class="titulo">
           <h1 id="saludo">Inicio</h1>
-          <span id="fecha"></span>
+          <button id="fechaBtn" class="fechaBtn" type="button" aria-expanded="false" aria-controls="mes" title="Ver el mes"><span id="fecha"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
         </div>
         <label class="buscar">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/></svg>
@@ -44,6 +44,16 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>
         </button>
       </header>
+      <section id="mes" class="mes" aria-labelledby="mesTit" hidden>
+        <div class="mesCab">
+          <button id="mesAnt" class="mesNav" type="button" aria-label="Mes anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+          <h2 id="mesTit"></h2>
+          <button id="mesSig" class="mesNav" type="button" aria-label="Mes siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+        </div>
+        <div class="mesSem" aria-hidden="true"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+        <div id="mesDias" class="mesDias"></div>
+        <div id="mesDet" class="mesDet" aria-live="polite"></div>
+      </section>
       <section id="pendiente" class="pendiente" aria-labelledby="pendTit" hidden>
         <div class="pendCab">
           <h2 id="pendTit">Pendiente hoy <span id="pendCuenta"></span></h2>
