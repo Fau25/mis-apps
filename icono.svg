@@ -1,1 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#18181B"/><path d="M6 6h5v5H6zM13 6h5v5h-5zM6 13h5v5H6zM13 13h5v5h-5z" fill="none" stroke="#FAFAFA" stroke-width="1.6" stroke-linejoin="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<defs>
+<radialGradient id="l" cx="18%" cy="14%" r="70%"><stop offset="0" stop-color="#C9B9FF"/><stop offset="1" stop-color="#C9B9FF" stop-opacity="0"/></radialGradient>
+<radialGradient id="m" cx="95%" cy="45%" r="60%"><stop offset="0" stop-color="#A8E6D2"/><stop offset="1" stop-color="#A8E6D2" stop-opacity="0"/></radialGradient>
+<radialGradient id="p" cx="30%" cy="100%" r="70%"><stop offset="0" stop-color="#FFBFA8"/><stop offset="1" stop-color="#FFBFA8" stop-opacity="0"/></radialGradient>
+<filter id="s" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#6A5A86" flood-opacity=".22"/></filter>
+</defs>
+<rect width="1024" height="1024" fill="#F3EEF1"/>
+<rect width="1024" height="1024" fill="url(#l)"/><rect width="1024" height="1024" fill="url(#m)"/><rect width="1024" height="1024" fill="url(#p)"/>
+<g filter="url(#s)">
+<rect x="252" y="252" width="236" height="236" rx="72" fill="#FFFFFF" fill-opacity=".85"/>
+<rect x="536" y="252" width="236" height="236" rx="72" fill="#FFFFFF" fill-opacity=".85"/>
+<rect x="252" y="536" width="236" height="236" rx="72" fill="#FFFFFF" fill-opacity=".85"/>
+<rect x="536" y="536" width="236" height="236" rx="72" fill="#FFCBB3"/>
+</g>
+<path d="M600 656l40 40 76-84" fill="none" stroke="#2A2433" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
