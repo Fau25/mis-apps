@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = 'v33';
+const VERSION = 'v34';
 const MOVIL = matchMedia('(max-width:700px)'); // en el móvil cada app se abre a pantalla completa dentro del panel (sin salir al navegador)
 const MAX_VIVAS = MOVIL.matches ? 3 : 5;   // en el móvil, menos apps vivas a la vez para no gastar memoria // apps que se mantienen cargadas para volver al instante
 const PASTEL = ['#E4DDF4', '#DDEFE1', '#F7EFCF', '#DCEBFB', '#F8E1EA', '#FBE6D6'];
@@ -91,9 +91,10 @@ addEventListener('popstate', () => { if (actual) { actualEnHistorial = false; mo
 // ---- Inicio ----
 function saludo() {
   const ahora = new Date(), h = ahora.getHours();
-  $('saludo').textContent = h >= 6 && h < 14 ? 'Buenos días' : h >= 14 && h < 21 ? 'Buenas tardes' : 'Buenas noches';
-  const f = ahora.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
-  $('fecha').textContent = f.charAt(0).toUpperCase() + f.slice(1);
+  // «Índice suave» (v34): el número del día en grande y encima el día de la semana y el mes
+  $('saludo').textContent = String(ahora.getDate());
+  $('saludo').setAttribute('aria-label', (h >= 6 && h < 14 ? 'Buenos días' : h >= 14 && h < 21 ? 'Buenas tardes' : 'Buenas noches') + ', ' + ahora.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }));
+  $('fecha').textContent = ahora.toLocaleDateString('es-ES', { weekday: 'long' }) + ' · ' + ahora.toLocaleDateString('es-ES', { month: 'long' });
 }
 
 function pintarInicio() {
@@ -338,7 +339,12 @@ function pintarPendiente() {
   const H = P.habitos || [];
   const faltan = H.filter((x) => !x.hecho).length;
   const total = P.filas.filter((x) => !x.hecha && !x.manana).length + faltan;
-  $('pendCuenta').textContent = total ? '· ' + total : '';
+  $('pendCuenta').textContent = total ? String(total) : '';
+  const res = $('resumen');
+  res.textContent = '';
+  const nt = P.filas.filter((x) => x.tipo === 'tarea' && !x.hecha).length;
+  if (nt) res.appendChild(el('span', 'pill', nt + ' por hacer'));
+  if (H.length) res.appendChild(el('span', 'pill lav', (H.length - faltan) + ' de ' + H.length + ' hábitos'));
   const lista = $('pendLista');
   lista.textContent = '';
   const MAX = 4;
@@ -357,7 +363,8 @@ function pintarPendiente() {
       ic.appendChild(icono(x.tipo === 'cumple' ? 'M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7c-2-3-5-3-5-1s3 1 5 1c2 0 5 1 5-1s-3-2-5 1' : 'M7 3v4M17 3v4M3 9h18M5 5h14v16H5z'));
       fila.appendChild(ic);
     }
-    const t = el('button', 'pendTxt', x.t);
+    const t = el('button', 'pendTxt');
+    t.append(el('span', 'pendT', x.t), el('small', 'pendDe', x.tipo === 'tarea' ? 'Mi Día' : x.tipo === 'cumple' ? 'Mi Día · cumpleaños' : 'Mi Día · evento'));
     t.type = 'button';
     t.setAttribute('aria-label', x.t + ', ' + x.c + ' (abrir Mi Día)');
     t.addEventListener('click', () => abrir('dia'));
@@ -366,7 +373,7 @@ function pintarPendiente() {
   });
   if (H.length) {
     const caja = el('div', 'pendHab');
-    caja.appendChild(el('p', 'pendHabTit', 'Hábitos · ' + (H.length - faltan) + ' de ' + H.length));
+    caja.appendChild(el('p', 'pendHabTit', 'Hábitos'));
     const chips = el('div', 'pendChips');
     H.forEach((x) => {
       const b = el('button', 'pendHabChip' + (x.hecho ? ' on' : ''));
@@ -497,13 +504,8 @@ $('anTexto').addEventListener('input', anAdivinar);
 $('anForm').addEventListener('submit', (e) => { e.preventDefault(); anGuardar(); });
 $('nAnadir').addEventListener('click', abrirAnadir);
 // El «+» va 10 px a la derecha del menú y los dos juntos quedan centrados (el ancho del menú depende de la letra)
-function colocarMas() {
-  const nav = $('navMovil'), w = nav.offsetWidth;
-  if (!w) return;
-  const total = w + 10 + 56;
-  nav.style.transform = 'translateX(' + (-total / 2) + 'px)';
-  $('nAnadir').style.left = 'calc(50% + ' + (total / 2 - 56) + 'px)';
-}
+// Desde la v34 el menú va a la izquierda y el «+» a la derecha (lo coloca el CSS)
+function colocarMas() {}
 window.addEventListener('resize', colocarMas);
 if (document.fonts) document.fonts.ready.then(colocarMas);
 colocarMas();
@@ -630,7 +632,7 @@ function mostrarInicio() {
 
 // ---- Color de fondo de cada app (su theme-color): pinta el hueco de abajo en el móvil ----
 const coloresApp = leerJSON('mis-apps-colores', {});
-const COLOR_PANEL = '#F3EEF1';
+const COLOR_PANEL = '#F4F1EC';
 function esOscuro(color) {
   const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(color) || [];
   if (!m.length) { const h = /^#?([0-9a-f]{6})$/i.exec(color); if (!h) return false; const n = parseInt(h[1], 16); m.push(0, n >> 16, (n >> 8) & 255, n & 255); }
@@ -743,8 +745,9 @@ function abrirHoja() {
     const b = el('button', 'hojaApp');
     b.type = 'button';
     const t = el('span', 'tile'); t.appendChild(icono(a.d));
-    t.style.background = ['var(--g1)', 'var(--g2)', 'var(--g3)'][i % 3];
-    b.append(t, el('span', '', a.nombre));
+    b.append(t, el('span', 'hojaNom', a.nombre));
+    if (vivo[a.id]) b.appendChild(el('span', 'pill', vivo[a.id]));
+    const ch = el('span', 'hojaCh'); ch.appendChild(icono('M9 6l6 6-6 6')); b.appendChild(ch);
     if (actual && actual.id === a.id) b.setAttribute('aria-current', 'true');
     b.addEventListener('click', () => { cerrarHoja(); if (!actual || actual.id !== a.id) abrir(a.id); });
     l.appendChild(b);

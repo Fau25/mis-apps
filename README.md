@@ -29,7 +29,7 @@ Web: https://fau25.github.io/mis-apps/ (instalable: Chrome/Edge en el PC, «Aña
 - Exportar / Importar pasa las direcciones (sin contraseñas) de un dispositivo a otro.
 
 ## Estilo
-«Aurora · Alba»: fondo claro con brumas lavanda, menta y melocotón, cristal blanco, letra Sora (incluida en `fuentes/`) y acento melocotón.
+«Índice suave» (desde la v34): papel crudo plano, tinta casi negra, letra Inter Tight ligera (incluida en `fuentes/`), filetes finos, pastillas y bloques sin degradados. Color con regla fija: melocotón para actuar, coral para lo urgente y lavanda para lo conseguido.
 
 ## Para actualizar
 - Subir `VERSION` en app.js y `CACHE` en sw.js con el mismo número.

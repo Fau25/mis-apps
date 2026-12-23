@@ -78,7 +78,9 @@ with sync_playwright() as p:
       localStorage.setItem('midia-v1', JSON.stringify({ tasks: [{ id: 'a', t: 'Tarea de prueba', d: '2000-01-01' }, { id: 'b', t: 'Otra', d: h }], events: [], bdays: [] }));
       localStorage.setItem('habitos-v1', JSON.stringify({ habitos: [{ id: '1', nombre: 'Leer', frecuencia: 'diario', dias: [], creado: '2000-01-01', hechos: {} }] })); }""")
     pg.reload(); pg.wait_for_timeout(600)
-    ok(pg.locator('#pendiente').is_visible() and pg.locator('#pendCuenta').inner_text() == '· 3' and pg.locator('.pendChip').first.inner_text() == 'Atrasada', '«Pendiente hoy» junta Mi Día y Hábitos, lo atrasado primero', pg.locator('#pendiente').inner_text())
+    ok(pg.locator('#pendiente').is_visible() and pg.locator('#pendCuenta').inner_text() == '3' and pg.locator('.pendChip').first.inner_text() == 'Atrasada', '«Pendiente hoy» junta Mi Día y Hábitos, lo atrasado primero', pg.locator('#pendiente').inner_text())
+    ok(pg.locator('#resumen').inner_text().replace('\n', ' | ') == '2 por hacer | 0 de 1 hábitos' and pg.locator('.pendDe').first.inner_text() == 'Mi Día', '«Índice suave»: resumen en pastillas y cada fila dice de qué app viene', pg.locator('#resumen').inner_text())
+    ok(pg.evaluate("getComputedStyle(document.body).backgroundImage") == 'none' and pg.evaluate("document.getElementById('saludo').textContent") == str(__import__('datetime').date.today().day), '«Índice suave»: fondo plano y el día en grande')
     pg.click('.pendMarca >> nth=1'); pg.wait_for_timeout(300)
     d = pg.evaluate("JSON.parse(localStorage.getItem('midia-v1'))")
     ok([x['id'] for x in d['tasks']] == ['a'] and 'b' in d.get('tomb', {}), 'marcar una tarea la quita en Mi Día y deja su marca de borrado', d)

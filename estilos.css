@@ -1,10 +1,10 @@
-/* Mis apps · estilo «Aurora · Alba» (una sola capa desde la v25)
-   Fondo claro con brumas lavanda, menta y melocotón; tarjetas de cristal blanco; todo en Sora con la jerarquía por
-   pesos; lo activo en melocotón con texto en tinta. Las fuentes conservan los nombres de archivo sans-*. */
-@font-face{font-family:Texto;font-weight:400;font-display:swap;src:url(fuentes/sans-400.woff2) format('woff2')}
-@font-face{font-family:Texto;font-weight:500;font-display:swap;src:url(fuentes/sans-500.woff2) format('woff2')}
-@font-face{font-family:Texto;font-weight:600;font-display:swap;src:url(fuentes/sans-600.woff2) format('woff2')}
-@font-face{font-family:Texto;font-weight:700;font-display:swap;src:url(fuentes/sans-700.woff2) format('woff2')}
+/* Mis apps · estilo «Índice suave» (v34). La base es la de «Aurora · Alba»; la capa del final la convierte:
+   papel crudo plano, tinta casi negra, Inter Tight ligera, filetes finos, pastillas y bloques sin degradados.
+   Color con regla fija: melocotón = actuar («+», botón principal) · coral = urgente · lavanda = conseguido o destacado. */
+@font-face{font-family:Texto;font-weight:300;font-display:swap;src:url(fuentes/inter-tight-300.woff2) format('woff2')}
+@font-face{font-family:Texto;font-weight:400;font-display:swap;src:url(fuentes/inter-tight-400.woff2) format('woff2')}
+@font-face{font-family:Texto;font-weight:500;font-display:swap;src:url(fuentes/inter-tight-500.woff2) format('woff2')}
+@font-face{font-family:Texto;font-weight:600 700;font-display:swap;src:url(fuentes/inter-tight-600.woff2) format('woff2')}
 :root{
   --tinta:#2A2433;--sec:#6E6680;--suave:rgba(255,255,255,.7);--linea:rgba(42,36,51,.08);--negro:#2A2433;
   --tarjeta:rgba(255,255,255,.6);--borde:1px solid rgba(255,255,255,.95);
@@ -356,3 +356,154 @@ kbd{font:600 11px var(--mono);color:var(--sec);background:var(--suave);border-ra
   #marco iframe{top:0;bottom:auto;height:calc(100% - max(env(safe-area-inset-bottom),6px));background:var(--fondoApp,#fff)}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ================= «Índice suave» (v34) ================= */
+:root{
+  --tinta:#18161C;--sec:#55505E;--sec2:#5F5968;--papel:#F4F1EC;--linea:rgba(24,22,28,.14);--negro:#18161C;
+  --tarjeta:rgba(24,22,28,.04);--borde:1px solid transparent;--sombra:none;
+  --acento:#FFB89A;--acentoHover:#FFAA87;--coral:#EE8E7E;--lav:#CFC4FF;--gris:rgba(24,22,28,.06);--foco:#6F5CC4;
+  --g1:rgba(24,22,28,.06);--g2:rgba(24,22,28,.06);--g3:rgba(24,22,28,.06);
+}
+body{background:var(--papel);background-image:none;font-variant-numeric:tabular-nums}
+h1,h2{font-weight:500;letter-spacing:-.045em}
+.pill{flex:none;display:inline-block;font-size:12px;font-weight:500;padding:5px 11px;border-radius:999px;background:var(--gris);color:var(--tinta);white-space:nowrap}
+.pill.lav{background:var(--lav)}
+.pill.urg{background:var(--coral)}
+/* Barra lateral (ordenador): plana, filete a la derecha */
+#barra{margin:0;border-radius:0;background:transparent;border:0;border-right:1px solid var(--linea);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:16px 0}
+.logo{background:var(--tinta);color:var(--papel)}
+.app{color:var(--sec2)}
+.app:hover{background:var(--gris)}
+.logo[aria-current="page"],.app[aria-current="page"],.app[aria-expanded="true"]{background:rgba(24,22,28,.09);color:var(--tinta)}
+.logo[aria-current="page"]{background:var(--tinta);color:var(--papel)}
+.app.abierta::after{background:var(--tinta);border-color:var(--papel)}
+/* Cabecera: día de la semana y mes arriba, número grande */
+.cab{align-items:flex-end;padding-bottom:16px;border-bottom:2px solid var(--tinta)}
+.cab .titulo{gap:6px}
+.cab h1{order:2;font-size:120px;font-weight:300;letter-spacing:-.07em;line-height:.8;padding:0;color:var(--tinta);background:none;-webkit-background-clip:border-box;background-clip:border-box}
+.fechaBtn{order:1;min-height:44px;color:var(--tinta);font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase}
+#fecha{font-size:11px;color:var(--tinta);letter-spacing:.14em}
+.resumen{display:flex;flex-direction:column;align-items:flex-end;gap:6px;padding-bottom:4px}
+.resumen:empty{display:none}
+.cab .resumen{order:1}.cab .buscar{order:2}#abrirScripts{order:3}
+.buscar{background:transparent;border:0;border-bottom:2px solid var(--tinta);border-radius:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:0 4px;color:var(--sec)}
+.buscar:focus-within{box-shadow:none;border-bottom-color:var(--foco)}
+kbd{background:var(--gris)}
+.redondo,.redondo.grande{background:transparent;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+.redondo:hover,.redondo.grande:hover{background:var(--gris)}
+.pildora.sec{background:transparent;border:0;box-shadow:inset 0 0 0 1.5px var(--tinta)}
+.pildora.sec:hover{background:var(--gris)}
+.oscura{background:var(--acento);box-shadow:inset 0 0 0 1px rgba(24,22,28,.22)}
+/* Pendiente hoy: lista editorial, sin tarjeta */
+.pendiente{margin-top:6px;padding:0;border-radius:0;background:transparent;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+.pendCab{min-height:40px}
+.pendCab h2{font-size:13px;font-weight:600;letter-spacing:0;color:var(--sec);display:flex;justify-content:space-between;padding-right:8px}
+#pendCuenta{color:var(--sec)}
+.pendFila{min-height:58px;gap:14px;border-top:0;border-bottom:1px solid var(--linea)}
+.pendMarca{margin-left:-8px}
+.pendMarca .pendCirc{width:22px;height:22px;border-radius:7px;border:1.75px solid var(--tinta)}
+.pendMarca .pendCirc.on{background:var(--tinta);border-color:var(--tinta)}
+.pendMarca .pendCirc.on svg{stroke:var(--papel);width:14px;height:14px;stroke-width:3}
+.pendIco{margin-left:-8px;color:var(--tinta)}
+.pendTxt{display:flex;flex-direction:column;justify-content:center;font-size:17px;font-weight:400}
+.pendT{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pendDe{display:block;margin-top:2px;font-size:13px;color:var(--sec)}
+.pendFila.hecha .pendTxt{text-decoration:none}
+.pendFila.hecha .pendT{color:var(--sec2);text-decoration:line-through}
+.pendChip{font-weight:500;background:var(--gris)}
+.pendChip.urg{background:var(--coral);color:var(--tinta)}
+.pendHab{border-top:0;padding:16px 0 4px}
+.pendHabTit{font-size:13px;margin:0 0 10px}
+.pendHabChip{border:0;background:transparent;box-shadow:inset 0 0 0 1.5px var(--tinta);padding:0 16px 0 11px}
+.pendHabChip .pendCirc{border:1.75px solid var(--tinta)}
+.pendHabChip.on{background:var(--lav);box-shadow:none}
+.pendHabChip.on .pendCirc{background:var(--tinta);border-color:var(--tinta)}
+.pendHabChip.on .pendCirc svg{stroke:var(--papel)}
+.pendVacio{border-top:0;border-bottom:1px solid var(--linea);font-size:17px;color:var(--tinta)}
+.pendAnadir{box-shadow:inset 0 0 0 1px rgba(24,22,28,.22)}
+.pendManana{margin-top:16px;min-height:auto;padding:16px 18px;border:0;border-radius:22px;background:var(--lav);color:var(--tinta);flex-wrap:wrap;gap:4px 10px}
+.pendManana b{width:100%;font-size:13px}
+.pendManana span{font-size:20px;font-weight:500;letter-spacing:-.02em;white-space:normal}
+.pendManana svg{display:none}
+.pendMas{color:var(--tinta)}
+/* Mes */
+.mes{background:var(--tarjeta);border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:22px}
+.mesDia.con{background:var(--lav)}
+.mesSem{color:var(--sec)}
+.mesDet{background:var(--gris)}
+/* Apps en el ordenador: fichas planas */
+.subcab h2{font-size:13px;font-weight:600;letter-spacing:0;color:var(--sec)}
+.ficha{background:transparent;border:0;border-top:1px solid var(--linea);border-radius:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:18px 4px}
+.ficha:hover{transform:none;box-shadow:none;background:var(--gris)}
+.ficha .tile{border-radius:12px;background:var(--gris)}
+.ficha:nth-child(3n+2) .tile,.ficha:nth-child(3n) .tile{background:var(--gris)}
+.ficha b{font-weight:500;font-size:20px;letter-spacing:-.02em}
+.ficha small{font-size:13px}
+.ficha .marca i{background:var(--tinta)}
+.continuar{background:var(--lav);border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:22px}
+.continuar small{color:#3A3640}
+/* App abierta (ordenador) */
+#marco{border:1px solid var(--linea);box-shadow:none;border-radius:22px}
+#cargando .tile{box-shadow:none}
+/* Cajón de scripts y diálogos */
+#velo{background:rgba(24,22,28,.28);backdrop-filter:none;-webkit-backdrop-filter:none}
+#cajon{background:var(--papel);border:0;backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:24px;box-shadow:0 24px 60px rgba(24,22,28,.18)}
+#tituloCajon{font-size:40px}
+.buscar.enCajon{background:transparent;border-bottom:2px solid var(--tinta);border-radius:0}
+.script.abierto{background:var(--gris)}
+.linea .icob:not(.mas){background:transparent;border:0;box-shadow:inset 0 0 0 1.5px var(--tinta)}
+.linea .icob:not(.mas):hover:not(:disabled){background:var(--gris)}
+.campo input,.campoCopia input{background:#fff;border:1px solid var(--linea);border-radius:14px}
+.mini{box-shadow:inset 0 0 0 1px rgba(24,22,28,.22)}
+.mini.sec{background:transparent;border:0;box-shadow:inset 0 0 0 1.5px var(--tinta)}
+.mini.hecho{background:var(--lav)!important}
+.dlgCopia{background:var(--papel);border-radius:24px}
+.dlgCopia::backdrop{background:rgba(24,22,28,.3)}
+.copiaCaja{border-top:1px solid var(--linea)}
+/* «＋ Añadir» */
+.veloAn{background:rgba(24,22,28,.28)}
+.hojaAnadir{background:var(--papel);box-shadow:0 24px 60px rgba(24,22,28,.2);border-radius:24px}
+.anDest{border:0;background:transparent;box-shadow:inset 0 0 0 1.5px var(--tinta)}
+.anDest .tile{background:var(--gris)!important}
+.anDest[aria-checked="true"]{background:var(--lav);box-shadow:none}
+.anCampo{background:transparent;border:0;border-bottom:2px solid var(--tinta);border-radius:0;padding:0 0 0 4px}
+.anCampo:focus-within{border-color:var(--foco)}
+.anGuardar{box-shadow:inset 0 0 0 1px rgba(24,22,28,.22)}
+.anCu{border-radius:999px;background:var(--gris)}
+/* Aviso */
+#aviso{border-radius:18px;padding:6px 6px 6px 18px;font-size:15px;box-shadow:none}
+#deshacer{background:transparent;color:var(--acento);height:44px;font-size:15px}
+@media (max-width:700px){
+  #inicio{padding:calc(18px + env(safe-area-inset-top)) 24px 128px}
+  .cab{flex-wrap:nowrap}
+  .cab h1{font-size:120px}
+  .resumen{order:2}
+  /* Menú inferior: iconos con nombre, a la izquierda; el «+» a la derecha */
+  #navMovil{left:14px;bottom:calc(22px + env(safe-area-inset-bottom));transform:none;gap:0;padding:0;border-radius:0;background:transparent;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+  #navMovil::before{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(112px + env(safe-area-inset-bottom));background:linear-gradient(rgba(244,241,236,0),var(--papel) 38%);z-index:-1;pointer-events:none}
+  .nb{width:64px;min-width:0;height:52px;padding:0;gap:3px;border-radius:0;background:transparent!important;color:var(--sec2);font-weight:500}
+  .nb svg{box-sizing:content-box;width:20px;height:20px;padding:3px 14px;border-radius:999px}
+  .nb.activo{color:var(--tinta);font-weight:600}
+  .nb.activo svg{background:rgba(24,22,28,.09);stroke-width:1.9}
+  .nAnadir{left:auto;right:20px;bottom:calc(20px + env(safe-area-inset-bottom));width:64px;height:64px;border-radius:22px;box-shadow:inset 0 0 0 1px rgba(24,22,28,.22)}
+  .nAnadir svg{width:30px;height:30px;stroke-width:1.8}
+  .hojaAnadir{border-radius:24px 24px 0 0}
+  #aviso{left:16px;right:16px;transform:none;bottom:calc(104px + env(safe-area-inset-bottom))}
+  #avisoTexto{flex:1;overflow:hidden;text-overflow:ellipsis}
+  /* App abierta: barra «‹ Mis apps» en papel */
+  #vistaApp{background:var(--papel)}
+  #vistaApp .barraApp{min-height:48px}
+  #volverApp{font-weight:500}
+  /* Hoja de apps: lista con icono, dato y flecha */
+  #hojaApps{left:0;right:0;bottom:0;border-radius:24px 24px 0 0;background:var(--papel);border:0;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:0 -10px 40px rgba(24,22,28,.15);padding:8px 24px calc(16px + env(safe-area-inset-bottom));max-height:88vh;overflow-y:auto}
+  .hojaLista{display:flex;flex-direction:column;gap:0;border-top:2px solid var(--tinta)}
+  .hojaApp{flex-direction:row;gap:14px;min-height:62px;padding:0;border-radius:0;border-bottom:1px solid var(--linea);font-size:18px;font-weight:500;letter-spacing:-.01em;text-align:left}
+  .hojaApp .tile{width:40px;height:40px;border-radius:12px;background:var(--gris);flex:none}
+  .hojaApp .tile svg{width:20px;height:20px}
+  .hojaNom{flex:1;min-width:0}
+  .hojaApp .pill{max-width:46%;overflow:hidden;text-overflow:ellipsis}
+  .hojaCh{display:flex;color:var(--sec)}
+  .hojaCh svg{width:18px;height:18px}
+  .hojaApp[aria-current]{background:transparent;font-weight:600}
+  .hojaApp[aria-current] .tile{background:var(--lav)}
+}
