@@ -11,6 +11,11 @@ Web: https://fau25.github.io/mis-apps/ (instalable: Chrome/Edge en el PC, «Aña
   - Las tareas se marcan con su círculo y los hábitos con su pastilla. El cambio se guarda en Mi Día o en Hábitos como si se hubiera hecho allí, y sale «Deshacer».
   - Las tareas enlazadas al calendario abren Mi Día, porque para quitarlas del calendario hace falta la app.
 - Al tocar la fecha de arriba se despliega el mes (‹ › cambia de mes). Los días con algo de Mi Día (eventos, cumpleaños, tareas) van teñidos de lila, hoy en oscuro. Debajo sale lo próximo; al tocar un día, lo de ese día. Se recuerda si estaba abierto.
+- «＋ Añadir» (junto al menú en el móvil y en «Pendiente hoy» en el ordenador) apunta sin abrir ninguna app:
+  - una tarea en Mi Día con Hoy, Mañana, otro día o sin fecha;
+  - algo en Mi Compra (si escribes «comprar …» va ahí solo);
+  - o un hábito nuevo diario.
+  Se guarda en los datos de esa app como si lo hubieras hecho allí, y sale «Deshacer». Debajo de los pendientes, la línea «Mañana» resume lo del día siguiente.
 - En el móvil, las apps van plegadas en la pestaña «Apps» del menú, que abre una hoja con las 8. Si no hay pendientes que mostrar, el Inicio enseña la cuadrícula de siempre.
 - Cada ficha del Inicio muestra un dato vivo de su app (tareas de hoy, hábitos hechos, cosas por comprar, próxima vacuna, próximo viaje, devoluciones, pedidos en camino). Se lee en solo lectura lo que cada app guarda en este dispositivo. Abajo se deja la zona segura del teléfono, pintada con el color de la app.
 - Se mantienen cargadas las últimas apps usadas (`MAX_VIVAS`: 5 en el PC, 3 en el móvil) para volver al instante.

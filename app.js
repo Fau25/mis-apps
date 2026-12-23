@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = 'v31';
+const VERSION = 'v32';
 const MOVIL = matchMedia('(max-width:700px)'); // en el móvil cada app se abre a pantalla completa dentro del panel (sin salir al navegador)
 const MAX_VIVAS = MOVIL.matches ? 3 : 5;   // en el móvil, menos apps vivas a la vez para no gastar memoria // apps que se mantienen cargadas para volver al instante
 const PASTEL = ['#E4DDF4', '#DDEFE1', '#F7EFCF', '#DCEBFB', '#F8E1EA', '#FBE6D6'];
@@ -248,7 +248,7 @@ function pendientes() {
   const m = new Date(); m.setDate(m.getDate() + 1);
   const man = m.getFullYear() + '-' + String(m.getMonth() + 1).padStart(2, '0') + '-' + String(m.getDate()).padStart(2, '0');
   const md = (d) => String(d || '').slice(-5);
-  const filas = [], despues = [];
+  const filas = [], manana = [];
   let habitos = null, conectada = false;
   const dia = leerJSON('midia-v1', null);
   if (dia && Array.isArray(dia.tasks)) {
@@ -261,7 +261,7 @@ function pendientes() {
       .forEach((e) => filas.push({ tipo: 'evento', t: e.t, c: e.h || 'Hoy' }));
     (dia.bdays || []).forEach((b) => {
       if (md(b.d) === h.slice(5)) filas.push({ tipo: 'cumple', t: 'Cumple de ' + b.t, c: 'Hoy' });
-      else if (md(b.d) === man.slice(5)) despues.push({ tipo: 'cumple', t: 'Cumple de ' + b.t, c: 'Mañana', manana: true });
+      else if (md(b.d) === man.slice(5)) manana.push('Cumple de ' + b.t);
     });
   }
   const hab = leerJSON('habitos-v1', null);
@@ -271,7 +271,12 @@ function pendientes() {
     habitos = hab.habitos.filter((x) => (!x.creado || x.creado <= h) && (x.frecuencia === 'diario' || (x.dias || []).includes(dow)))
       .map((x) => ({ id: x.id, nombre: x.nombre, hecho: !!(x.hechos && x.hechos[h]) }));
   }
-  return conectada ? { filas: filas.concat(despues), habitos } : null;
+  if (dia && Array.isArray(dia.tasks)) {
+    (dia.events || []).filter((e) => e.d === man && !e.del).sort((a, b) => String(a.h || '').localeCompare(String(b.h || '')))
+      .forEach((e) => manana.unshift(e.t + (e.h ? ' ' + e.h : '')));
+    dia.tasks.filter((x) => !x.done && !x.del && x.d === man).forEach((x) => manana.push(x.t));
+  }
+  return conectada ? { filas, habitos, manana } : null;
 }
 function descartarApp(id) {
   const f = vivas.get(id);
@@ -375,12 +380,136 @@ function pintarPendiente() {
     lista.appendChild(caja);
   }
   if (!P.filas.length && !faltan) lista.insertBefore(el('p', 'pendVacio', 'Todo hecho por hoy'), lista.firstChild);
+  const lm = $('pendManana');
+  lm.hidden = !P.manana.length;
+  if (P.manana.length) {
+    $('pendMananaTxt').textContent = P.manana.join(' · ');
+    lm.setAttribute('aria-label', 'Mañana: ' + P.manana.join(', ') + ' (abrir Mi Día)');
+  }
   const mas = $('pendMas');
   mas.hidden = P.filas.length <= MAX;
   mas.firstChild.textContent = pendTodo ? 'Ver menos' : 'Ver todo';
   mas.setAttribute('aria-expanded', String(pendTodo));
 }
 $('pendMas').addEventListener('click', () => { pendTodo = !pendTodo; pintarPendiente(); });
+$('pendManana').addEventListener('click', () => abrir('dia'));
+
+// ---- «Añadir»: apuntar en Mi Día, Mi Compra o Hábitos sin abrir la app ----
+// Escribe en los datos de la app igual que lo haría ella; su sincronización lo sube la próxima vez que se abra.
+const AN = { destino: 'dia', cuando: 'hoy', elegido: false };
+const AN_TXT = { dia: 'Tarea o recordatorio…', compra: 'Qué hay que comprar…', habitos: 'Nuevo hábito…' };
+function anPintar() {
+  document.querySelectorAll('#anDestinos [data-d]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.d === AN.destino)));
+  $('anTexto').placeholder = AN_TXT[AN.destino];
+  $('anCuando').hidden = AN.destino !== 'dia';
+  const fecha = /^\d{4}-/.test(AN.cuando) ? AN.cuando : '';
+  document.querySelectorAll('#anCuando [data-c]').forEach((b) => b.setAttribute('aria-checked', String(fecha ? b.dataset.c === 'fecha' : b.dataset.c === AN.cuando)));
+  const lf = document.querySelector('#anCuando [data-c="fecha"] span');
+  lf.textContent = fecha ? new Date(fecha + 'T12:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }) : 'Elegir día';
+}
+function abrirAnadir() {
+  AN.destino = 'dia'; AN.cuando = 'hoy'; AN.elegido = false;
+  $('anTexto').value = '';
+  anPintar();
+  $('veloAn').hidden = $('hojaAnadir').hidden = false;
+  $('aviso').hidden = true;
+  setTimeout(() => $('anTexto').focus(), 30);
+}
+function cerrarAnadir() {
+  if ($('hojaAnadir').hidden) return;
+  $('veloAn').hidden = $('hojaAnadir').hidden = true;
+}
+// Pistas en el texto: «comprar …» va a Mi Compra; «hoy» / «mañana» ponen la fecha (y se quitan del texto al guardar)
+function anAdivinar() {
+  const v = $('anTexto').value.toLowerCase();
+  if (!AN.elegido) AN.destino = /^comprar\s/.test(v) ? 'compra' : AN.destino === 'compra' ? 'dia' : AN.destino;
+  if (AN.destino === 'dia' && !/^\d{4}-/.test(AN.cuando)) {
+    if (/\bpasado mañana\b/.test(v)) AN.cuando = 'pasado';
+    else if (/\bmañana\b/.test(v)) AN.cuando = 'manana';
+    else if (/\bhoy\b/.test(v)) AN.cuando = 'hoy';
+  }
+  anPintar();
+}
+function anLimpio(t) {
+  t = t.replace(/\s+/g, ' ').trim();
+  if (AN.destino === 'compra') t = t.replace(/^comprar\s+/i, '');
+  if (AN.destino === 'dia') t = t.replace(/\b(pasado mañana|mañana|hoy)\b/i, '').replace(/\s+/g, ' ').trim();
+  return t ? t[0].toUpperCase() + t.slice(1) : '';
+}
+function anFecha() {
+  const d = new Date();
+  if (AN.cuando === 'sin') return null;
+  if (/^\d{4}-/.test(AN.cuando)) return AN.cuando;
+  if (AN.cuando === 'manana') d.setDate(d.getDate() + 1);
+  if (AN.cuando === 'pasado') d.setDate(d.getDate() + 2);
+  return isoDe(d);
+}
+function anGuardar() {
+  const t = anLimpio($('anTexto').value);
+  if (!t) { $('anTexto').focus(); return; }
+  let deshacer = null, msg = '';
+  if (AN.destino === 'dia') {
+    const d = leerJSON('midia-v1', null);
+    if (!d || !Array.isArray(d.tasks)) { avisar('Abre Mi Día una vez en este dispositivo para poder apuntar aquí'); return; }
+    const f = anFecha();
+    const nt = { id: Math.random().toString(36).slice(2, 10), t, u: Date.now() };
+    if (f) nt.d = f;
+    d.tasks.push(nt);
+    guardar('midia-v1', JSON.stringify(d));
+    descartarApp('dia');
+    const h = hoyISO();
+    msg = 'Apuntado en Mi Día' + (!f ? '' : f === h ? '' : ' · ' + (AN.cuando === 'manana' ? 'mañana' : new Date(f + 'T12:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' })));
+    deshacer = () => { const d2 = leerJSON('midia-v1', null); if (!d2) return; d2.tasks = d2.tasks.filter((x) => x.id !== nt.id); guardar('midia-v1', JSON.stringify(d2)); descartarApp('dia'); pintarPendiente(); leerVivos(); };
+  } else if (AN.destino === 'compra') {
+    const d = leerJSON('mc-datos', null);
+    if (!d || !d.items) { avisar('Abre Mi Compra una vez en este dispositivo para poder apuntar aquí'); return; }
+    const n = t.toLowerCase();
+    const ya = Object.entries(d.items).find(([, it]) => it && !it.x && !it.p && String(it.n || '').toLowerCase() === n);
+    const id = ya ? ya[0] : 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const antes = ya ? { ...ya[1] } : null;
+    d.items[id] = ya ? { ...ya[1], q: (ya[1].q || 1) + 1, h: false, t: Date.now() } : { p: null, n: t, f: '', i: '', z: 12, q: 1, h: false, x: false, t: Date.now() };
+    guardar('mc-datos', JSON.stringify(d));
+    descartarApp('compra');
+    msg = 'Apuntado en Mi Compra';
+    deshacer = () => { const d2 = leerJSON('mc-datos', null); if (!d2) return; d2.items[id] = antes ? { ...antes, t: Date.now() } : { ...d2.items[id], x: true, t: Date.now() }; guardar('mc-datos', JSON.stringify(d2)); descartarApp('compra'); leerVivos(); };
+  } else {
+    const d = leerJSON('habitos-v1', null) || { v: 1, habitos: [] };
+    if (!Array.isArray(d.habitos)) { avisar('No he podido leer tus hábitos'); return; }
+    const nh = { id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())), nombre: t, desc: '', icono: 'chispa', categoria: 'otros', frecuencia: 'diario', dias: [], momento: 'todo', creado: hoyISO(), hechos: {} };
+    d.v = d.v || 1;
+    d.habitos.push(nh);
+    guardar('habitos-v1', JSON.stringify(d));
+    descartarApp('habitos');
+    msg = 'Hábito nuevo: ' + t;
+    deshacer = () => { const d2 = leerJSON('habitos-v1', null); if (!d2) return; d2.habitos = d2.habitos.filter((x) => x.id !== nh.id); guardar('habitos-v1', JSON.stringify(d2)); descartarApp('habitos'); pintarPendiente(); leerVivos(); };
+  }
+  cerrarAnadir();
+  pintarPendiente(); leerVivos();
+  avisar(msg, deshacer);
+}
+document.querySelectorAll('#anDestinos [data-d]').forEach((b) => b.addEventListener('click', () => { AN.destino = b.dataset.d; AN.elegido = true; anPintar(); $('anTexto').focus(); }));
+document.querySelectorAll('#anCuando [data-c]').forEach((b) => {
+  if (b.dataset.c === 'fecha') return;
+  b.addEventListener('click', () => { AN.cuando = b.dataset.c; anPintar(); $('anTexto').focus(); });
+});
+$('anFecha').addEventListener('change', (e) => { if (e.target.value) { AN.cuando = e.target.value; anPintar(); } });
+$('anTexto').addEventListener('input', anAdivinar);
+$('anForm').addEventListener('submit', (e) => { e.preventDefault(); anGuardar(); });
+$('nAnadir').addEventListener('click', abrirAnadir);
+// El «+» va 10 px a la derecha del menú y los dos juntos quedan centrados (el ancho del menú depende de la letra)
+function colocarMas() {
+  const nav = $('navMovil'), w = nav.offsetWidth;
+  if (!w) return;
+  const total = w + 10 + 56;
+  nav.style.transform = 'translateX(' + (-total / 2) + 'px)';
+  $('nAnadir').style.left = 'calc(50% + ' + (total / 2 - 56) + 'px)';
+}
+window.addEventListener('resize', colocarMas);
+if (document.fonts) document.fonts.ready.then(colocarMas);
+colocarMas();
+$('pendAnadir').addEventListener('click', abrirAnadir);
+$('veloAn').addEventListener('click', cerrarAnadir);
+$('hojaAnadir').addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); cerrarAnadir(); } });
 
 // ---- Mes: al tocar la fecha se despliega el mes; los días con algo de Mi Día (eventos, cumples, tareas) van teñidos ----
 let mesVista = null, mesSel = null;

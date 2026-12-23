@@ -58,9 +58,11 @@
       <section id="pendiente" class="pendiente" aria-labelledby="pendTit" hidden>
         <div class="pendCab">
           <h2 id="pendTit">Pendiente hoy <span id="pendCuenta"></span></h2>
+          <button id="pendAnadir" class="pendAnadir" type="button" aria-haspopup="dialog" aria-controls="hojaAnadir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Añadir</button>
           <button id="pendMas" class="pendMas" type="button" aria-expanded="false" hidden>Ver todo<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
         </div>
         <div id="pendLista"></div>
+        <button id="pendManana" class="pendManana" type="button" hidden><b>Mañana</b><span id="pendMananaTxt"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       </section>
       <div class="subcab">
         <h2>Mis apps</h2>
@@ -102,7 +104,29 @@
   <button id="nScripts" class="nb" type="button" aria-label="Scripts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>Scripts</span></button>
 </nav>
 
+<button id="nAnadir" class="nAnadir" type="button" aria-label="Añadir" aria-haspopup="dialog" aria-controls="hojaAnadir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+
 <div id="velo" hidden></div>
+<div id="veloAn" class="veloAn" hidden></div>
+<div id="hojaAnadir" class="hojaAnadir" role="dialog" aria-modal="true" aria-label="Añadir" hidden>
+  <div class="asa" aria-hidden="true"></div>
+  <div id="anDestinos" class="anFila" role="radiogroup" aria-label="Dónde">
+    <button type="button" role="radio" data-d="dia" class="anDest"><span class="tile g1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v2M12 18v2M4 12h2M18 12h2M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg></span>Mi Día</button>
+    <button type="button" role="radio" data-d="compra" class="anDest"><span class="tile g3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h2l2 10h10l2-7H7M9 20h.01M17 20h.01"/></svg></span>Compra</button>
+    <button type="button" role="radio" data-d="habitos" class="anDest"><span class="tile g2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span>Hábito</button>
+  </div>
+  <form id="anForm" class="anCampo">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+    <input id="anTexto" type="text" autocomplete="off" enterkeyhint="done" aria-label="Qué quieres apuntar" placeholder="Tarea o recordatorio…">
+    <button type="submit" class="anGuardar" aria-label="Guardar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+  </form>
+  <div id="anCuando" class="anFila" role="radiogroup" aria-label="Cuándo">
+    <button type="button" role="radio" data-c="hoy" class="anCu">Hoy</button>
+    <button type="button" role="radio" data-c="manana" class="anCu">Mañana</button>
+    <label role="radio" data-c="fecha" class="anCu anFechaBtn"><span>Elegir día</span><input id="anFecha" type="date" aria-label="Elegir día"></label>
+    <button type="button" role="radio" data-c="sin" class="anCu">Sin fecha</button>
+  </div>
+</div>
 <div id="hojaApps" role="dialog" aria-modal="true" aria-label="Cambiar de app" hidden>
   <div class="asa" aria-hidden="true"></div>
   <div id="hojaLista" class="hojaLista"></div>
