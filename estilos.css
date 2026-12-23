@@ -223,6 +223,16 @@ kbd{font:600 11px var(--mono);color:var(--sec);background:var(--suave);border-ra
 .borrar:hover{background:#FDECEA}
 .notaCajon{margin:10px 26px 0;font-size:12px;color:var(--sec)}
 .pieCajon{padding:12px 20px 20px}
+.copiaCaja{margin-top:18px;padding-top:16px;border-top:1px solid rgba(42,36,51,.08)}
+.copiaTit{margin:0 0 4px;font-size:14px;font-weight:600;color:var(--tinta)}
+.copiaTxt{margin:0 0 12px;font-size:13px;line-height:1.45;color:var(--sec)}
+.dlgCopia{border:0;border-radius:26px;padding:20px;width:min(380px,calc(100vw - 32px));box-sizing:border-box;background:#fff;color:var(--tinta);box-shadow:0 24px 60px rgba(60,40,80,.25)}
+.dlgCopia::backdrop{background:rgba(42,36,51,.3)}
+.dlgCopia h2{margin:0 0 6px;font-size:18px;font-weight:600}
+.campoCopia{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;font-size:13px;font-weight:600;color:var(--sec)}
+.campoCopia[hidden]{display:none}
+.campoCopia input{height:48px;padding:0 14px;border-radius:14px;border:1px solid rgba(42,36,51,.15);font:inherit;font-size:16px;color:var(--tinta)}
+.copiaError{margin:0 0 10px;min-height:1em;font-size:13px;color:#8A2E1C}
 .pieDos{display:flex;gap:8px;margin-bottom:8px}
 .pieDos .pildora{flex:1;height:44px}
 .ancha{width:100%;height:50px}

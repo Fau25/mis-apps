@@ -16,6 +16,7 @@ Web: https://fau25.github.io/mis-apps/ (instalable: Chrome/Edge en el PC, «Aña
   - algo en Mi Compra (si escribes «comprar …» va ahí solo);
   - o un hábito nuevo diario.
   Se guarda en los datos de esa app como si lo hubieras hecho allí, y sale «Deshacer». Debajo de los pendientes, la línea «Mañana» resume lo del día siguiente.
+- **Copia de seguridad completa** (en Scripts): guarda la conexión de todas las apps (direcciones y contraseñas del panel, y la configuración de Mi Día, Mi Mascota, Mi Compra, Mis pedidos, Mis Tickets, Hábitos y Mi Gym) en un archivo cifrado con una clave que eliges (AES-GCM + PBKDF2). «Restaurar copia» la vuelve a poner en otro móvil o tras reinstalar. No lleva los datos de las apps, que vuelven solos desde Drive. «Exportar» sigue sin llevar contraseñas.
 - En el móvil, las apps van plegadas en la pestaña «Apps» del menú, que abre una hoja con las 8. Si no hay pendientes que mostrar, el Inicio enseña la cuadrícula de siempre.
 - Cada ficha del Inicio muestra un dato vivo de su app (tareas de hoy, hábitos hechos, cosas por comprar, próxima vacuna, próximo viaje, devoluciones, pedidos en camino). Se lee en solo lectura lo que cada app guarda en este dispositivo. Abajo se deja la zona segura del teléfono, pintada con el color de la app.
 - Se mantienen cargadas las últimas apps usadas (`MAX_VIVAS`: 5 en el PC, 3 en el móvil) para volver al instante.

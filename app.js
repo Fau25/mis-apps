@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = 'v32';
+const VERSION = 'v33';
 const MOVIL = matchMedia('(max-width:700px)'); // en el móvil cada app se abre a pantalla completa dentro del panel (sin salir al navegador)
 const MAX_VIVAS = MOVIL.matches ? 3 : 5;   // en el móvil, menos apps vivas a la vez para no gastar memoria // apps que se mantienen cargadas para volver al instante
 const PASTEL = ['#E4DDF4', '#DDEFE1', '#F7EFCF', '#DCEBFB', '#F8E1EA', '#FBE6D6'];
@@ -1013,6 +1013,101 @@ $('archivoImportar').addEventListener('change', async (e) => {
   guardarTodo(); pintarScripts();
   avisar('Importados: ' + actualizados + ' actualizados' + (nuevos ? ', ' + nuevos + ' nuevos' : ''));
 });
+
+// ---- Copia de seguridad completa: la conexión de todas las apps, cifrada con una clave del usuario ----
+// Distinta de «Exportar» (que nunca lleva contraseñas): aquí van, pero solo cifradas (AES-GCM con clave derivada por PBKDF2).
+// No lleva los datos de las apps (tareas, compra…): esos vuelven solos desde Drive al conectar cada app.
+const COPIA_CLAVES = ['mis-apps-scripts', 'mis-apps-direcciones', 'mis-apps-claves', 'mm-cfg', 'mc-ajustes', 'mp-cfg', 'mt-url', 'mt-clave', 'habitos-sync', 'migym-sync'];
+const b64 = (u8) => btoa(String.fromCharCode(...new Uint8Array(u8)));
+const deB64 = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
+async function claveCifrado(pass, sal) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: sal, iterations: 250000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+function reunirCopia() {
+  const datos = {};
+  COPIA_CLAVES.forEach((k) => { const v = localStorage.getItem(k); if (v != null) datos[k] = v; });
+  const dia = leerJSON('midia-v1', null);
+  if (dia && (dia.cfg || dia.name)) datos['midia-v1:cfg'] = JSON.stringify({ cfg: dia.cfg || null, name: dia.name || '' });
+  return datos;
+}
+function pedirClave(nueva, texto) {
+  return new Promise((ok) => {
+    const d = $('dlgCopia');
+    $('dlgCopiaTit').textContent = nueva ? 'Elige una clave para la copia' : 'Clave de la copia';
+    $('dlgCopiaTxt').textContent = texto;
+    $('copiaRepiteCaja').hidden = !nueva;
+    $('copiaClave').value = $('copiaClave2').value = '';
+    $('copiaClave').autocomplete = nueva ? 'new-password' : 'current-password';
+    $('copiaError').textContent = '';
+    let hecho = false;
+    const fin = (v) => { if (hecho) return; hecho = true; d.close(); ok(v); };
+    $('copiaCancelar').onclick = () => fin(null);
+    d.oncancel = () => fin(null);
+    $('formCopia').onsubmit = (e) => {
+      e.preventDefault();
+      const c = $('copiaClave').value;
+      if (c.length < 6) { $('copiaError').textContent = 'Usa al menos 6 caracteres.'; return; }
+      if (nueva && c !== $('copiaClave2').value) { $('copiaError').textContent = 'Las dos claves no coinciden.'; return; }
+      fin(c);
+    };
+    d.showModal();
+    $('copiaClave').focus();
+  });
+}
+async function bajarArchivo(texto, nombre, titulo) {
+  const blob = new Blob([texto], { type: 'application/json' });
+  try {
+    const f = new File([blob], nombre, { type: 'application/json' });
+    if (MOVIL.matches && navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: titulo }); return true; }
+  } catch (e) { if (e && e.name === 'AbortError') return false; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = nombre;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  return true;
+}
+$('copiaGuardar').addEventListener('click', async () => {
+  const datos = reunirCopia();
+  const n = Object.keys(datos).length;
+  if (!n) { avisar('Aún no hay nada conectado que copiar'); return; }
+  const pass = await pedirClave(true, 'La necesitarás para restaurarla. Si la olvidas, la copia no se puede abrir: apúntala en un sitio seguro.');
+  if (!pass) return;
+  try {
+    const sal = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    const k = await claveCifrado(pass, sal);
+    const cif = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, new TextEncoder().encode(JSON.stringify(datos)));
+    const hoy = new Date().toISOString().slice(0, 10);
+    const archivo = JSON.stringify({ app: 'Mis apps', tipo: 'copia-completa', version: 1, fecha: new Date().toISOString(), cifrado: 'AES-GCM/PBKDF2-SHA256/250000', sal: b64(sal), iv: b64(iv), datos: b64(cif) }, null, 2);
+    if (await bajarArchivo(archivo, 'mis-apps-copia-' + hoy + '.json', 'Copia de Mis apps')) avisar('Copia guardada y cifrada');
+  } catch (e) { avisar('No se ha podido crear la copia'); }
+});
+$('copiaRestaurar').addEventListener('click', () => $('archivoCopia').click());
+$('archivoCopia').addEventListener('change', async (e) => {
+  const f = e.target.files && e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  let c; try { c = JSON.parse(await f.text()); } catch (err) { c = null; }
+  if (!c || c.tipo !== 'copia-completa' || !c.datos) { avisar('Ese archivo no es una copia completa de Mis apps'); return; }
+  const pass = await pedirClave(false, 'Escribe la clave con la que guardaste esta copia. Se sustituirá la conexión de las apps en este dispositivo.');
+  if (!pass) return;
+  let datos;
+  try {
+    const k = await claveCifrado(pass, deB64(c.sal));
+    datos = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: deB64(c.iv) }, k, deB64(c.datos))));
+  } catch (err) { avisar('Clave incorrecta o copia dañada'); return; }
+  let n = 0;
+  for (const [k, v] of Object.entries(datos)) {
+    if (k === 'midia-v1:cfg') {
+      const x = JSON.parse(v), dia = leerJSON('midia-v1', null) || { name: '', tasks: [], bdays: [], events: [], lists: [] };
+      if (x.cfg) dia.cfg = x.cfg;
+      if (x.name && !dia.name) dia.name = x.name;
+      guardar('midia-v1', JSON.stringify(dia)); n++;
+    } else if (COPIA_CLAVES.includes(k) && typeof v === 'string') { guardar(k, v); n++; }
+  }
+  try { sessionStorage.setItem('mis-apps-aviso', 'Copia restaurada: ' + n + ' conexiones recuperadas'); } catch (err) {}
+  location.reload();
+});
+try { const m = sessionStorage.getItem('mis-apps-aviso'); if (m) { sessionStorage.removeItem('mis-apps-aviso'); setTimeout(() => avisar(m), 400); } } catch (e) {}
 
 function abrirCajon() {
   ultimoFoco = document.activeElement;
